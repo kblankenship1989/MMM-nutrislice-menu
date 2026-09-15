@@ -1,7 +1,7 @@
 /* Magic Mirror
  * Node Helper: MMM-nutrislice-menu
  *
- * By Blankenship Mirror
+ * By Blankenship Mirror 
  * MIT Licensed.
  */
 
@@ -23,7 +23,7 @@ module.exports = NodeHelper.create({
 		Log.log("====================== Starting node_helper for module [" + this.name + "]");
 	},
 
-	getData: function(notification, myUrl) {
+	getNutrisliceData: function(notification, myUrl) {
 		//myUrl = "https://pleasantvalley.nutrislice.com/menu/api/weeks/school/elementary/menu-type/lunch/2021/02/21/?format=json";
 
 		fetch(myUrl)
@@ -61,13 +61,64 @@ module.exports = NodeHelper.create({
 		// 	}
 		// });
 	},
+	
+	getWebMenuData: function(notification, myUrl) {
+		//myUrl = "https://pleasantvalley.nutrislice.com/menu/api/weeks/school/elementary/menu-type/lunch/2021/02/21/?format=json";
 
+		fetch(myUrl)
+			.then(NodeHelper.checkFetchStatus)
+			.then((response) => response.json())
+			.then((jsonResponse) => {
+				Log.log(this.name + 'notification = ' + notification);
+
+				if (notification == "FETCH_CURRENT_MONTH_MENU"){
+					this.sendSocketNotification("CURRENT_MONTH_MENU", jsonResponse);
+				}
+				else if (notification == "FETCH_NEXT_MONTH_MENU"){
+					this.sendSocketNotification("NEXT_MONTH_MENU", jsonResponse);
+				}
+			})
+			.catch((err) => {
+				Log.log(this.name + 'request error = ' + err);
+				this.sendSocketNotification("STATUSERROR", err);
+			});
+
+	},
+	
+	getWebMenuId: function(notification, myUrl) {
+		//myUrl = "https://pleasantvalley.nutrislice.com/menu/api/weeks/school/elementary/menu-type/lunch/2021/02/21/?format=json";
+
+		fetch(myUrl)
+			.then(NodeHelper.checkFetchStatus)
+			.then((response) => response.json())
+			.then((jsonResponse) => {
+				Log.log(this.name + 'notification = ' + notification);
+				//get menus list of ids for current and next month
+				//menus: 
+					//0: {_id: {$id: "6a4bbb017519744b055c6967"}, year: 2026, month: 7, weekLength: 5, site_code: "31601",…}
+					//1: {_id: {$id: "6a8596cb8b36811c6d4d8391"}, year: 2026, month: 8, weekLength: 5,…}
+				this.sendSocketNotification("WEBMENU_ID", jsonResponse);
+			})
+			.catch((err) => {
+				Log.log(this.name + 'request error = ' + err);
+				this.sendSocketNotification("STATUSERROR", err);
+			});
+
+	},
 
 	socketNotificationReceived: function(notification, payload) {
 		Log.log(this.name + " has received notification: " + notification);
 		if ((notification === "FETCH_CURRENT_WEEK_MENU" || notification === "FETCH_NEXT_WEEK_MENU")) {
 			this.sendSocketNotification("NUTRISLICE_STARTED", true);
-			this.getData(notification, payload);
+			this.getNutrisliceData(notification, payload);
+		}
+		if ((notification === "FETCH_WEBMENU_ID")) {
+			this.sendSocketNotification("WEBMENU_STARTED", true);
+			this.getWebMenuData(notification, payload);
+		}
+		if ((notification === "FETCH_CURRENT_MONTH_MENU" || notification === "FETCH_NEXT_MONTH_MENU")) {
+			this.sendSocketNotification("WEBMENU_MONTH_STARTED", true);
+			this.getWebMenuData(notification, payload);
 		}
 	},
 });

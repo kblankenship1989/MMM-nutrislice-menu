@@ -4,14 +4,16 @@
  * Module: MMM-nutrislice-menu
  *
  * By Kurtis Blankenship
- * MIT Licensed.
+ * MIT Licensed.n 
  */
 
 Module.register("MMM-nutrislice-menu", {
 	defaults: {
 		updateInterval: 3600000, //1 hour
 		retryDelay: 60000, //1 minute
+		menuSource: "WebMenu", //also supports Nutrislice
 		nutrisliceEndpoint: "",
+		webMenuId: "6a4bb45199c2cb197d6071d1",
 		itemLimit: 0,
 		showPast: true,
 		daysToShow: 5,
@@ -63,7 +65,11 @@ Module.register("MMM-nutrislice-menu", {
 				nextLoad = delay;
 			}
 			setTimeout(() => {
-				 this.sendSocketNotification("FETCH_CURRENT_WEEK_MENU",this.menuProvider.getMenuData(true));
+				if (this.config.menuSource == "Nutrislice") {
+					this.sendSocketNotification("FETCH_CURRENT_WEEK_MENU",this.menuProvider.getMenuData(true));
+				} elif (this.config.menuSource == "WebMenu") {
+					this.sendSocketNotification("FETCH_WEBMENU_ID",this.menuProvider.getMenuData(true));
+				}
 			 }, nextLoad);
 		} else {
 			updateDom()
@@ -77,15 +83,27 @@ Module.register("MMM-nutrislice-menu", {
 		wrapper.className = "dimmed small";
 
 		var messageElement = document.createElement("div");
-		if (this.config.nutrisliceEndpoint ===""){
-			messageElement.innerHTML = "No <i>nutrislice Endpoint</i> set in config file";
-			wrapper.appendChild(messageElement);
-			return wrapper;
-		}
-		if (this.menuProvider.buildBaseEndpoint() == ""){
-			messageElement.innerHTML = "Unreconized <i>nutrislice Endpoint</i> set in config file";
-			wrapper.appendChild(messageElement);
-			return wrapper;
+		if (this.config.menuSource == "Nutrislice"){
+			if (this.config.nutrisliceEndpoint ===""){
+				messageElement.innerHTML = "No <i>nutrislice Endpoint</i> set in config file";
+				wrapper.appendChild(messageElement);
+				return wrapper;
+			}
+			if (this.menuProvider.buildBaseEndpoint() == ""){
+				messageElement.innerHTML = "Unreconized <i>nutrislice Endpoint</i> set in config file";
+				wrapper.appendChild(messageElement);
+				return wrapper;
+			}
+		} else if (this.config.menuSource = "WebMenu") {
+			if (this.config.webMenuId === ""){
+				messageElement.innerHTML = "No <i>webMenuId</i> set in config file";
+				wrapper.appendChild(messageElement);
+				return wrapper;
+			}
+		} else {
+			messageElement.innerHTML = "Unreconized <i>menuSource</i> set in config file";
+				wrapper.appendChild(messageElement);
+				return wrapper;
 		}
 		if (!this.loaded) {
 			messageElement.innerHTML = this.translate("LOADING");
@@ -258,6 +276,30 @@ Module.register("MMM-nutrislice-menu", {
 			this.sendSocketNotification("FETCH_NEXT_WEEK_MENU",this.menuProvider.getMenuData(false))
 		}
 		else if (notification === "NEXT_WEEK_MENU") {
+			// set dataNotification for next week
+			this.dataNotification2 = payload;
+			console.log("start date 2", this.dataNotification2.start_date);
+			this.retryCnt = 0;
+			this.updateDom();
+			this.scheduleUpdate();
+		}
+		else if (notification === "WEBMENU_STARTED") {
+		}
+		else if (notification === "WEBMENU_ID") {
+			// set dataNotification for current week
+			this.dataNotification = payload;
+			console.log("start date 1", this.dataNotification.start_date);
+			this.retryCnt = 0;
+			this.sendSocketNotification("FETCH_CURRENT_MONTH_MENU",this.menuProvider.getMenuData(false))
+		}
+		else if (notification === "CURRENT_MONTH_MENU") {
+			// set dataNotification for current week
+			this.dataNotification = payload;
+			console.log("start date 1", this.dataNotification.start_date);
+			this.retryCnt = 0;
+			this.sendSocketNotification("FETCH_NEXT_MONTH_MENU",this.menuProvider.getMenuData(false))
+		}
+		else if (notification === "NEXT_MONTH_MENU") {
 			// set dataNotification for next week
 			this.dataNotification2 = payload;
 			console.log("start date 2", this.dataNotification2.start_date);

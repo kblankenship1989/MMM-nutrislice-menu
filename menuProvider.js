@@ -33,6 +33,7 @@ const MenuProvider = Class.extend({
 		Log.info(`Menu provider: ${this.providerName} started.`);
 	},
     buildBaseEndpoint: function () {
+
 		/*
 		websiteUrl = "https://pleasantvalley.nutrislice.com/menu/elementary/lunch/"
 		ApiUrl = "https://pleasantvalley.api.nutrislice.com/menu/api/weeks/school/elementary/menu-type/lunch/2021/02/21/?format=json";
@@ -45,28 +46,43 @@ const MenuProvider = Class.extend({
 			return baseUrl;
 		}
 		return "";
-	},
-	setEndpoint: function (date) {
 
+	},
+	setNutrisliceEndpoint: function (date) {
+		const endpoint = "";
 		const baseUrl = this.buildBaseEndpoint();
-		const endpoint = `${baseUrl}/${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}/?format=json`;
+		endpoint = `${baseUrl}/${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}/?format=json`;
 		return endpoint;
 	},
-	getMenuData: function (currentWeek) {
+	setWebMenuEndpoint: function () {
+		const endpoint = "";
+		// GET www.schoolnutritionandfitness.com/webmenus2/api/menutypeController.php/show?_id=6a4bb45199c2cb197d6071d1
+		// POST https://api.schoolnutritionandfitness.com/graphql
+		const websiteUrl = "www.schoolnutritionandfitness.com/webmenus2";
+		endpoint = `${websiteUrl}/api/menutypeController.php/show?_id=${this.config.webMenuId}`;
+		return endpoint;
+	},
+	getMenuData: function (current, nutrislice) {
 		
 		// the data if load
 		// send endpoint back to send notification to helper
 		const currentDate = new Date();
-		const nextWeekDate = new Date();
-		nextWeekDate.setDate(currentDate.getDate()+7)
-		if (currentWeek) {
-			const endpoint = this.setEndpoint(currentDate);
-			console.log("FETCH_CURRENT_WEEK_MENU endpoint: " + endpoint);
-            return(endpoint);
+		if (nutrislice){
+			const nextWeekDate = new Date();
+			nextWeekDate.setDate(currentDate.getDate()+7)
+			if (current) {
+				const endpoint = this.setNutrisliceEndpoint(currentDate);
+				console.log("FETCH_CURRENT_WEEK_MENU endpoint: " + endpoint);
+				return(endpoint);
+			} else {
+				const endpoint = this.setNutrisliceEndpoint(nextWeekDate);
+				console.log("FETCH_NEXT_WEEK_MENU endpoint: " + endpoint);
+				return(endpoint);
+			}
 		} else {
-			const endpoint = this.setEndpoint(nextWeekDate);
-			console.log("FETCH_NEXT_WEEK_MENU endpoint: " + endpoint);
-            return(endpoint);
+				const endpoint = this.setWebMenuEndpoint();
+				console.log("FETCH_WEBMENU_ID endpoint: " + endpoint);
+				return(endpoint);
 		}
 	}
 });
