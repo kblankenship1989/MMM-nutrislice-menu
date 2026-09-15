@@ -8,3 +8,46 @@ POST
         "schoolId": "6a4bbb017519744b055c6967"
     }
 }
+
+
+query Test($schoolId:String!) {
+  menu(id: $schoolId) {
+    id
+    bg
+    weeksForCycle
+    weekLength
+    isTwoPages
+    month
+    year
+    cachedFontSize
+    wrapping
+    menuType {
+      id
+      name
+      formats
+      listMenuIDs
+      sitePaths {
+        sites {
+          id
+          name
+        }
+      }
+    }
+    items {
+      day
+      product {
+        name
+      }
+    }
+    previousMonthPublished {
+      id
+    }
+    nextMonthPublished {
+      id
+    }
+  }
+}
+
+"variables": {
+        "schoolId": "6a4bbb017519744b055c6967"
+    }

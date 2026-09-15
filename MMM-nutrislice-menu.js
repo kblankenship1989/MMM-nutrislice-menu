@@ -13,7 +13,7 @@ Module.register("MMM-nutrislice-menu", {
 		retryDelay: 60000, //1 minute
 		menuSource: "WebMenu", //also supports Nutrislice
 		nutrisliceEndpoint: "",
-		webMenuId: "6a4bb45199c2cb197d6071d1",
+		webMenuId: "6a4bb45199c2cb197d6071d1", 
 		itemLimit: 0,
 		showPast: true,
 		daysToShow: 5,
