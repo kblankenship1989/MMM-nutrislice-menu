@@ -1,0 +1,53 @@
+{
+  "_id": {
+    "$id": "6a4bb45199c2cb197d6071d1"
+  },
+  "name": "Lunch",
+  "SID": "1783344633250",
+  "settings": {
+    "publish_mobile": true,
+    "publish_website": true,
+    "format_webmenu": false,
+    "format_design": true,
+    "publish_onlineordering": false,
+    "publish_digitalboards": false,
+    "publish_goinggreen": false
+  },
+  "site_codes": [
+    31601
+  ],
+  "site_codes2": [],
+  "site_paths": [
+    "/31601/"
+  ],
+  "menus": [
+    {
+      "_id": {
+        "$id": "6a4bbb017519744b055c6967"
+      },
+      "year": 2026,
+      "month": 7,
+      "weekLength": 5,
+      "site_code": "31601",
+      "menu_type": "6a4bb45199c2cb197d6071d1",
+      "template": "calendar",
+      "wrapping": true,
+      "sid": "1783344633250",
+      "version": 259,
+      "lastSavedBy": {
+        "userId": "6a4bb2e0945bec18508b4568",
+        "username": "evenmichele@pleasval.org",
+        "userType": "districtsuperadmin"
+      },
+      "createdBy": "652d78d1e96f1e4c1b9ff4d0",
+      "updatedBy": "6a4bb2e0945bec18508b4568",
+      "createdAt": 1783347969,
+      "updatedAt": 1787581086,
+      "isCycle": false,
+      "previousMonthPublished": null,
+      "nextMonthPublished": {
+        "id": "6a8596cb8b36811c6d4d8391"
+      }
+    }
+    ]
+}

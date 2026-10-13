@@ -80,9 +80,9 @@ const MenuProvider = Class.extend({
 				return(endpoint);
 			}
 		} else {
-				const endpoint = this.setWebMenuEndpoint();
-				console.log("FETCH_WEBMENU_ID endpoint: " + endpoint);
-				return(endpoint);
+			const endpoint = this.setWebMenuEndpoint();
+			console.log("FETCH_WEBMENU_ID endpoint: " + endpoint);
+			return(endpoint);
 		}
 	}
 });

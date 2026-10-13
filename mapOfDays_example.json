@@ -1,0 +1,25 @@
+
+{
+    "mapOfDays" : [
+        {"day": 24,
+        "dayOfWeek": "Monday", /*this.getWeekDay(days[key].date),*/
+        "activityDay": "this.config.dayText[item.text]",
+        "foodList": [
+            "Pizza Crunchers",
+            "Marinara Dipping Cups",
+            "Red Peppers",
+            "Cherry Tomato"
+        ]
+        },
+        {"day": 25,
+        "dayOfWeek": "Tuesday", /*this.getWeekDay(days[key].date),*/
+        "activityDay": "this.config.dayText[item.text]",
+        "foodList": [
+            "Chicken Alfredo Pasta",
+            "Garlic Knot",
+            "Celery Sticks",
+            "Baby Carrots"
+        ]
+        }
+    ]
+}

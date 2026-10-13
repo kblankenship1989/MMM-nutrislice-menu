@@ -66,9 +66,9 @@ Module.register("MMM-nutrislice-menu", {
 			}
 			setTimeout(() => {
 				if (this.config.menuSource == "Nutrislice") {
-					this.sendSocketNotification("FETCH_CURRENT_WEEK_MENU",this.menuProvider.getMenuData(true));
-				} elif (this.config.menuSource == "WebMenu") {
-					this.sendSocketNotification("FETCH_WEBMENU_ID",this.menuProvider.getMenuData(true));
+					this.sendSocketNotification("FETCH_CURRENT_WEEK_MENU",this.menuProvider.getMenuData(true, true));
+				} else {
+					this.sendSocketNotification("FETCH_WEBMENU_ID",this.menuProvider.getMenuData(true, false));
 				}
 			 }, nextLoad);
 		} else {
@@ -115,6 +115,26 @@ Module.register("MMM-nutrislice-menu", {
 			wrapper.appendChild(messageElement);
 			return wrapper;
 		}
+		if (!this.menuIdPayload  && this.menuIdList == []) {
+			const currentDate = new Date();
+			const currentMonth = this.getMonth(currentDate);
+			const currentYear = this.getYear(currentDate);
+			messageElement.innerHTML = this.translate("LOADING DATA");
+			wrapper.appendChild(messageElement);
+			menuIdPayload.forEach(function (menu) {
+				if (menu.month == currentMonth && menu.year == currentYear) {
+					this.menuIdList.push(menu._id.$id)
+					this.menuIdList.push(menu.nextMonthPublished.id)
+					messageElement.innerHTML = "LOADING DATA";
+					wrapper.appendChild(messageElement);
+					return wrapper;
+				}
+			}
+			)
+			messageElement.innerHTML = "current menu not found";
+			wrapper.appendChild(messageElement);
+			return wrapper;
+		}
 		if (!this.dataNotification) {
 			messageElement.innerHTML = "No data";
 			wrapper.appendChild(messageElement);
@@ -122,20 +142,43 @@ Module.register("MMM-nutrislice-menu", {
 		}
 		// If this.dataNotification is not empty
 		if (this.dataNotification) {
-			console.log("days1: ", this.dataNotification.days);
-			var days = [...(this.dataNotification.days || [])];
-			//console.log(days);
-			//Format the data to the screen
-			if (this.dataNotification2) {
-				console.log("days2: ", this.dataNotification2.days);
-				console.log("week 2 has data");
-				days = [
-					...days,
-					...(this.dataNotification2.days || [])
-				];
-				console.log("concat days: ", days);
+			if (this.config.menuSource == "Nutrislice"){
+				console.log("days1: ", this.dataNotification.days);
+				var days = [...(this.dataNotification.days || [])];
+				//console.log(days);
+				//Format the data to the screen
+				if (this.dataNotification2) {
+					console.log("days2: ", this.dataNotification2.days);
+					console.log("week 2 has data");
+					days = [
+						...days,
+						...(this.dataNotification2.days || [])
+					];
+					console.log("concat days: ", days);
+				}
+				const mapOfDays = this.getMapOfDaysNutrislice(days);
+			} else {
+				var month = this.dataNotification.month;
+				var year = this.dataNotification.year;
+				var items = [...(this.dataNotification.items || [])];
+				items.forEach(function (item) {
+					item.date = new Date(year, month -1, item.day);
+				})
+				if (this.dataNotification2) {
+					console.log("week 2 has data");
+					var month2 = this.dataNotification2.month;
+					var year2 = this.dataNotification2.year;
+					var items2 = [...(this.dataNotification2.items || [])];
+					items2.forEach(function (item2) {
+						item2.date = new Date(year2, month2 -1, item2.day);
+					})
+					items = [
+						...items,
+						...(items2 || [])
+					];
+				}
+				mapOfDays = this.getMapOfDaysWebmenu(items);
 			}
-			const mapOfDays = this.getMapOfDays(days);
 			console.log("mapOfDays" , mapOfDays);
 			if ((mapOfDays || []).length > 0) {
 				var tableElement = document.createElement("table");
@@ -174,7 +217,8 @@ Module.register("MMM-nutrislice-menu", {
 				wrapper.appendChild(messageElement);
 				return wrapper;
 			}
-		}
+		
+	}
 
 
 		var wrapperDataNotification = document.createElement("div");
@@ -207,7 +251,7 @@ Module.register("MMM-nutrislice-menu", {
 		weekday[5] = "Saturday";
 		return weekday[date.getDay()];*/
 	},
-	getMapOfDays: function (days) {
+	getMapOfDaysNutrislice: function (days) {
 		const mapOfDays = [];
 
 		today = new Date();
@@ -243,6 +287,43 @@ Module.register("MMM-nutrislice-menu", {
 		}
 		return mapOfDays;
 	},
+	getMapOfDaysWebmenu: function (items) {
+		const mapOfDays = [];
+
+		today = new Date();
+		today.setDate(today.getDate() - 1);
+		if (this.config.showPast) {
+			pastDate = today.getDate() - today.getDay();
+		};
+		const groupedMap = items.reduce((acc, item) => {
+			const day = item.day;
+			if (!acc[day]) {
+				acc[day] = {
+					day: day,
+					dayOfWeek: this.getWeekDay(item.date),
+					foodList: []
+				};
+			}
+			acc[day].foodList.push(item.product.name);
+			return acc;
+		}, {});
+
+		days = Object.values(groupedMap);
+
+		for (key in Object.keys(days)) {
+			day= days[key];
+			var date = new Date(day.date);
+			if (day && day.date && (day.foodList || []).length && (date >= today || (showPast && date >= pastDate))) {
+				mapOfDays.push(day);
+				//mapOfDays[key] = listOfItems;
+				if (Object.keys(mapOfDays).length >= this.config.daysToShow) {
+					break;
+				}
+			}
+		}
+		return mapOfDays;
+	},
+
 
 	getScripts: function () {
 		return ["menuProvider.js"];
@@ -271,14 +352,14 @@ Module.register("MMM-nutrislice-menu", {
 		else if (notification === "CURRENT_WEEK_MENU") {
 			// set dataNotification for current week
 			this.dataNotification = payload;
-			console.log("start date 1", this.dataNotification.start_date);
+			console.log("start date 1: ", this.dataNotification.start_date);
 			this.retryCnt = 0;
-			this.sendSocketNotification("FETCH_NEXT_WEEK_MENU",this.menuProvider.getMenuData(false))
+			this.sendSocketNotification("FETCH_NEXT_WEEK_MENU",this.menuProvider.getMenuData(false, true))
 		}
 		else if (notification === "NEXT_WEEK_MENU") {
 			// set dataNotification for next week
 			this.dataNotification2 = payload;
-			console.log("start date 2", this.dataNotification2.start_date);
+			console.log("start date 2: ", this.dataNotification2.start_date);
 			this.retryCnt = 0;
 			this.updateDom();
 			this.scheduleUpdate();
@@ -287,22 +368,24 @@ Module.register("MMM-nutrislice-menu", {
 		}
 		else if (notification === "WEBMENU_ID") {
 			// set dataNotification for current week
-			this.dataNotification = payload;
-			console.log("start date 1", this.dataNotification.start_date);
+			console.log("meal type: ", payload.name);
 			this.retryCnt = 0;
-			this.sendSocketNotification("FETCH_CURRENT_MONTH_MENU",this.menuProvider.getMenuData(false))
+			this.menuIdList = [];
+			this.menuIdPayload = payload?.menus;
+			this.updateDom();
+			this.sendSocketNotification("FETCH_CURRENT_MONTH_MENU",this.menuIdList[0])
 		}
 		else if (notification === "CURRENT_MONTH_MENU") {
 			// set dataNotification for current week
 			this.dataNotification = payload;
-			console.log("start date 1", this.dataNotification.start_date);
+			console.log("start month 1: ", this.dataNotification.month);
 			this.retryCnt = 0;
-			this.sendSocketNotification("FETCH_NEXT_MONTH_MENU",this.menuProvider.getMenuData(false))
+			this.sendSocketNotification("FETCH_NEXT_MONTH_MENU",this.menuIdList[1])
 		}
 		else if (notification === "NEXT_MONTH_MENU") {
 			// set dataNotification for next week
 			this.dataNotification2 = payload;
-			console.log("start date 2", this.dataNotification2.start_date);
+			console.log("start month 2: ", this.dataNotification2.month);
 			this.retryCnt = 0;
 			this.updateDom();
 			this.scheduleUpdate();

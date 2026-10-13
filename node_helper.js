@@ -62,10 +62,59 @@ module.exports = NodeHelper.create({
 		// });
 	},
 	
-	getWebMenuData: function(notification, myUrl) {
-		//myUrl = "https://pleasantvalley.nutrislice.com/menu/api/weeks/school/elementary/menu-type/lunch/2021/02/21/?format=json";
+	getWebMenuData: function(notification, myMenuId) {
+		const URL = "https://api.schoolnutritionandfitness.com/graphql";
+		const query = `
+			query getMenu($menuId:String!) {
+			menu(id: $menuId) {
+				id
+				bg
+				weeksForCycle
+				weekLength
+				isTwoPages
+				month
+				year
+				cachedFontSize
+				wrapping
+				menuType {
+				id
+				name
+				formats
+				listMenuIDs
+				sitePaths {
+					sites {
+					id
+					name
+					}
+				}
+				}
+				items {
+				day
+				product {
+					name
+				}
+				}
+				previousMonthPublished {
+				id
+				}
+				nextMonthPublished {
+				id
+				}
+			}
+			}`;
 
-		fetch(myUrl)
+
+
+		fetch(URL, {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify({
+				'query': query,
+				'variables' : {
+					'menuId': myMenuId
+				}
+			})
+		})
 			.then(NodeHelper.checkFetchStatus)
 			.then((response) => response.json())
 			.then((jsonResponse) => {
@@ -114,7 +163,7 @@ module.exports = NodeHelper.create({
 		}
 		if ((notification === "FETCH_WEBMENU_ID")) {
 			this.sendSocketNotification("WEBMENU_STARTED", true);
-			this.getWebMenuData(notification, payload);
+			this.getWebMenuId(notification, payload);
 		}
 		if ((notification === "FETCH_CURRENT_MONTH_MENU" || notification === "FETCH_NEXT_MONTH_MENU")) {
 			this.sendSocketNotification("WEBMENU_MONTH_STARTED", true);
